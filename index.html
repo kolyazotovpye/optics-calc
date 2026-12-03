@@ -1340,9 +1340,6 @@ function lookup(codes){const seen=new Set(),res=[];
     lc("BALANCE NEWMADE",66,{nB:[GE({"5":"индекс 1.5","6":"индекс 1.6","167":"индекс 1.67"},{l:"Индекс (рядом значок «комета со звездой»)"})],tB:[LC_ADDX]}),
     lc("BALANCE LIFEMADE / TAILORMADE",72,{nB:[GE({"5":"индекс 1.5","6":"индекс 1.6","167":"индекс 1.67"},{l:"Индекс (рядом значок «бабочка» или круг с точками)"})],tB:[GE({"14":"коридор 14 мм","16":"коридор 16 мм","18":"коридор 18 мм"},{l:"Коридор",opt:1}),LC_ADDX]}),
     lc("NOLINE",86,{nB:[GE({T50:"индекс 1.5",T60:"индекс 1.6",T67:"индекс 1.67"},{l:"Код"})],tB:[GE({NN:"NoLine"})]})]});
-  /* Maxxee 2021 */
-  GBR.push({b:"Maxxee",c:"○",src:"каталог Maxxee 2021, стр. 20",fams:[
-    {n:"MAXXEE Multifocal",m:"MAXXEE Multifocal",p:20,f:{nB:[GE({"51":"коридор 15 мм, индекс 1.50","53":"коридор 15 мм, индекс 1.60","11":"коридор 11 мм, индекс 1.50","13":"коридор 11 мм, индекс 1.60"},{l:"Код"})],tT:[GE({FF:"FreeForm"})],tB:[G_ADD]}}]});
   /* ODV 2022, «Лазерная гравировка» стр. 159 */
   const OD_LV={C:"Camber",P:"Premium",L:"Lux",S:"Standart"},OD_DS={S:"Steady / Sport",W:"Mobile",P:"H65",F:"H45",M:"H25 / Mono",J:"S35",U:"UltraShort",D:"Drive II / Mono Drive",R:"Reader",C:"Computer",G:"Room",A:"Acomoda",B:"Bifocal"};
   const OD_CR={A:8,B:9,C:10,D:11,E:12,F:13,X:14,G:15,M:16,H:17,L:18,Q:19};
@@ -2243,7 +2240,7 @@ function lookup(codes){const seen=new Set(),res=[];
     if (loaded) return; loaded = true;
     $('egCount').textContent = 'Загружаю базу…';
     const s = document.createElement('script');
-    s.src = 'engravings/data.js?v=20261203-catalogs';
+    s.src = 'engravings/data.js?v=20261203-dedup';
     /* публичная версия (gravirovki.html): без блока «наша альтернатива», правила рекомендаций не загружаем */
     const ocPublic = !!document.querySelector('meta[name="oc-public"]');
     s.onload = () => { if (ocPublic) { init(); return; } const a = document.createElement('script'); a.src = 'engravings/alternatives.js'; a.onload = a.onerror = init; document.head.appendChild(a); };
