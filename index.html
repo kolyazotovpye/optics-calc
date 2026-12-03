@@ -852,7 +852,7 @@ document.querySelectorAll('input, select').forEach(el => el.addEventListener('in
   const $ = id => document.getElementById(id);
   const norm = s => String(s || '').toLowerCase().replace(/ё/g, 'е');
   /* file у правил: один каталог или список каталогов, к карточкам которых правила относятся */
-  const egFileOk = (B, r, f) => { const fl = (f && f.file) || B.file; return !fl || (Array.isArray(fl) ? fl.includes(r.source) : fl === r.source); };
+  const egFileOk = (B, r, f) => { const fl = (f && f.file) || B.file; if (r.layout && fl !== r.source) return false; return !fl || (Array.isArray(fl) ? fl.includes(r.source) : fl === r.source); };
   /* страна бренда (головная компания); фактический завод у линзы бывает другим. Lencor — Китай (со слов Коли, в каталоге не указано) */
   const EG_COUNTRY = { HOYA: 'Япония', Seiko: 'Япония', Nikon: 'Япония', Maxxee: 'Япония', ZEISS: 'Германия', Rodenstock: 'Германия', 'Rodenstock White Label': 'Германия', 'Rupp+Hubrach': 'Германия',
     Essilor: 'Франция', BBGR: 'Франция', Kodak: 'США', 'Signet Armolite': 'США', Shamir: 'Израиль', 'Ital Lenti': 'Италия', ODV: 'Россия', Lencor: 'Китай' };
@@ -1586,6 +1586,7 @@ function lookup(codes){const seen=new Set(),res=[];
   function gRow(x,r,F){
     if(!egFileOk(r.B,x.r,r.fam))return false; /* правила одного каталога не ловят карточки другого (∞ 2009 и «косточки» 2026) */
     const mn=norm(x.r.model),compact=v=>norm(v).replace(/\s+/g,"");
+    if (r.fam.catalogRow) return r.fam.catalogRow === x.r;
     if(r.B.b==="Rupp+Hubrach"){
       const token=String(F.nB||"").trim().split(/[\s,;]+/)[0],rule=r.fam.f.nB[0];
       const key=Object.keys(rule.e).find(k=>k===token)||Object.keys(rule.e).find(k=>gUp(k)===gUp(token));
@@ -1798,7 +1799,7 @@ function lookup(codes){const seen=new Set(),res=[];
         const it=lsXItems().find(i=>i[0]===v);x.innerHTML=v.startsWith("sk:")&&it&&it[3]?'<img src="'+it[3]+'" alt="">':v==="R"?LS_RLOGO:esc(v);});});}
     document.addEventListener("click",e=>{if(!e.target.closest("#lsPop"))lsPopClose();});
     document.addEventListener("keydown",e=>{if(e.key==="Escape")lsPopClose();});}
-  const LS_SYMS=[["","нет знака"],["○","HOYA, Essilor, Nikon и др."],["S","Seiko"],["Z","ZEISS",'<span class="lslogo zlogo" role="img" aria-label="логотип ZEISS"></span>'],["Sh","Shamir",'<span class="lslogo shlogo" role="img" aria-label="старый логотип Shamir"></span>'],["Sh","Shamir",'<span class="lslogo shlogo2" role="img" aria-label="логотип Shamir"></span>'],["∞","Rodenstock",'<svg class="lsves" viewBox="0 0 24 12" width="22" height="11" aria-hidden="true"><path d="M12 6C9 2 3 2 3 6s6 4 9 0s9-4 9 0s-6 4-9 0Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'],["ves","Rodenstock",'<svg class="lsves" viewBox="0 0 24 12" width="22" height="11" aria-hidden="true"><path d="M2 6Q12-2 22 6Q12 14 2 6Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'],["◌","пунктирный круг (Rodenstock Progressiv)"],["▭","скруглённый прямоугольник (Rodenstock Nexyma, Progressiv PureLife)"],["dia","ромб (Rodenstock Progressiv life 2)","◇"],["rect","прямоугольник (Rodenstock Progressiv life XS)","▬"],["fdia","плоский ромб (Rodenstock Progressiv AT)","◊"],["oval","овал (Rodenstock Nexyma, 2009)","⬭"],["itl","Ital Lenti",'<span class="lslogo itlogo" role="img" aria-label="логотип Ital Lenti"></span>']]; /* круг ○ — HOYA, White Label, Lencor, Maxxee, ODV, BBGR, Nikon */ /* остальные знаки добавляются по мере разбора каталогов */
+  const LS_SYMS=[["","нет знака"],["○","HOYA, Essilor, Nikon и др."],["◆","Maxxee, ромб"],["S","Seiko"],["Z","ZEISS",'<span class="lslogo zlogo" role="img" aria-label="логотип ZEISS"></span>'],["Sh","Shamir",'<span class="lslogo shlogo" role="img" aria-label="старый логотип Shamir"></span>'],["Sh","Shamir",'<span class="lslogo shlogo2" role="img" aria-label="логотип Shamir"></span>'],["∞","Rodenstock",'<svg class="lsves" viewBox="0 0 24 12" width="22" height="11" aria-hidden="true"><path d="M12 6C9 2 3 2 3 6s6 4 9 0s9-4 9 0s-6 4-9 0Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'],["ves","Rodenstock",'<svg class="lsves" viewBox="0 0 24 12" width="22" height="11" aria-hidden="true"><path d="M2 6Q12-2 22 6Q12 14 2 6Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'],["◌","пунктирный круг (Rodenstock Progressiv)"],["▭","скруглённый прямоугольник (Rodenstock Nexyma, Progressiv PureLife)"],["dia","ромб (Rodenstock Progressiv life 2)","◇"],["rect","прямоугольник (Rodenstock Progressiv life XS)","▬"],["fdia","плоский ромб (Rodenstock Progressiv AT)","◊"],["oval","овал (Rodenstock Nexyma, 2009)","⬭"],["itl","Ital Lenti",'<span class="lslogo itlogo" role="img" aria-label="логотип Ital Lenti"></span>']]; /* круг ○ — HOYA, White Label, Lencor, Maxxee, ODV, BBGR, Nikon */ /* остальные знаки добавляются по мере разбора каталогов */
   const LS_ESSYMS=[["","очистить / вписать код вручную"],["\\ⓔ/","Xclusive, X track, X track 3D, X track 2","\\ⓔ/"],["ⓔ","X 4D, X 3D, X 2, X Design","ⓔ"],
     ["☀ⓔ","Physio Extensee","☀ⓔ"],["(ⓔ","Comfort Max","(ⓔ"],["ⓔ⌣","Liberty 3.0","ⓔ⌣"],
     ["◠○","Eyezen","◠○"],["◠○λ","Eyezen lite","◠○λ"],["M↓+","Myopilux Plus","M↓+"],["≺HF","Essilor f-360°","≺HF"],["Ɔn","Nikon Lite AS 1.50","Ɔn"]];
@@ -1978,6 +1979,10 @@ function lookup(codes){const seen=new Set(),res=[];
     return best;
   }
   function egPlace(r) {
+    if (r.layout) {
+      const {c, nB, tT, tB} = r.layout;
+      return {c, x:'', F:{nT:'', nB, tT, tB}};
+    }
     const K = ['nT', 'nB', 'tT', 'tB'], F = { nT: '', nB: '', tT: '', tB: '' }; let c = '', x = '';
     let code = String(r.mark_code || '').trim();
     if (/^\(.*\)$/.test(code) && !/\(–\)/.test(code)) code = '';
@@ -2072,6 +2077,7 @@ function lookup(codes){const seen=new Set(),res=[];
         if (Array.isArray(rules)) hints[key] = rules.map(rule => rule.l || (rule.add ? 'ADD' : '')).filter(Boolean).join(' · ');
       }
     }
+    if (r.layout) note = 'Аддидация на схеме приведена для примера.';
     const v = k => P.F[k] ? `<span class="eg-sv">${esc(P.F[k])}</span>` : '<span class="eg-sv eg-sv0">' + esc(hints[k] || '') + '</span>';
     const side = (t, b, lbl, top) => `<div class="eg-ss"><div class="eg-sl">${lbl}</div>${top !== undefined ? `<div class="eg-sx">${top}</div>` : ''}${v(t)}<div class="eg-sm"><i></i><span class="eg-sc">${sd}</span><i></i></div>${v(b)}</div>`;
     return `<div class="eg-sch">${side('nT', 'nB', 'назально', xd ? `<span class="eg-sv">${xd}</span>` : '')}<div class="eg-scross">+</div>${side('tT', 'tB', 'темпорально')}</div>${note ? '<div class="ls-note">' + esc(note) + '</div>' : ''}`;
@@ -2143,6 +2149,7 @@ function lookup(codes){const seen=new Set(),res=[];
 
   function egRules(r) {
     const dec = egDecRows();
+    if (r.layout) return '<div class="eg-rules"><div class="eg-rules-h">По каталогу</div>' + esc(r.where) + '</div>' + (dec ? dec.join('') : '');
     const seiko = egSeikoCardRules(r, (c, t) => `<div class="ls-rule"><code>${esc(c)}</code><span>${esc(t)}</span></div>`, dec);
     if (seiko) return seiko;
     if (egLifeStyle4(r) || egMySelf(r)) {
@@ -2210,6 +2217,16 @@ function lookup(codes){const seen=new Set(),res=[];
   }
   function init() {
     DATA = window.ENGRAVINGS || [];
+    const catalogGroups = new Map();
+    for (const row of DATA.filter(r => r.layout)) {
+      const {c, nB, tT} = row.layout;
+      const key = row.source + c;
+      if (!catalogGroups.has(key)) catalogGroups.set(key, {b:row.brand, c, file:row.source, src:row.source, fams:[]});
+      const fields = {nB:[GE({[nB]:row.model}, {join:1})], tB:[row.brand === 'Essilor' ? ADD2 : G_ADD]};
+      if (tT) fields.tT = [GE({[tT]:tT === 'FF' ? 'FreeForm' : row.model.split(',')[0]})];
+      catalogGroups.get(key).fams.push({n:row.model, m:row.model, p:row.page, f:fields, catalogRow:row});
+    }
+    GBR.push(...catalogGroups.values());
     /* Не смешиваем версии Nikon: старый код может совпадать с современной линейкой. */
     const archivedNikon=DATA.filter(r=>r.brand==="Nikon"&&r.source==="Альманах гравировок.pdf").map(r=>{
       const m=String(r.mark_code).match(/^([A-Za-z∩П]+[0-9T])\s+([024](?:\/[024])*)$/);
@@ -2226,7 +2243,7 @@ function lookup(codes){const seen=new Set(),res=[];
     if (loaded) return; loaded = true;
     $('egCount').textContent = 'Загружаю базу…';
     const s = document.createElement('script');
-    s.src = 'engravings/data.js?v=20261123-old';
+    s.src = 'engravings/data.js?v=20261203-catalogs';
     /* публичная версия (gravirovki.html): без блока «наша альтернатива», правила рекомендаций не загружаем */
     const ocPublic = !!document.querySelector('meta[name="oc-public"]');
     s.onload = () => { if (ocPublic) { init(); return; } const a = document.createElement('script'); a.src = 'engravings/alternatives.js'; a.onload = a.onerror = init; document.head.appendChild(a); };
