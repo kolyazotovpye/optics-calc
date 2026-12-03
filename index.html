@@ -1698,6 +1698,9 @@ function lookup(codes){const seen=new Set(),res=[];
       const chips='<div class="ls-chips" role="group" aria-label="Группа">'+[["","Все",all.length],...SK_GROUPS.map(g=>[g,g,cnt(g)])].map(([v,t,n])=>'<button type="button" class="ls-chip" data-sg="'+v+'" aria-pressed="'+(lsSG===v)+'">'+esc(t)+' <span>'+n+'</span></button>').join("")+"</div>";
       return box("<div><b>Логотип вместо S: монофокальные линзы Seiko</b></div>"+chips+"<div>"+esc("Так маркируются монофокальные линзы A-ZONE, AZ, AS и SPH (стр. 12–16, 41–83). Кода, знака индекса и цифр у них нет, линейку определяют по виду логотипа: S в овале, 1S, S в ромбе, S1, S в круге и другие.")+"</div>"+(lsAnyFilled()?'<div class="ls-warn">У этих линз других символов вокруг логотипа нет, проверьте окна</div>':""));}
     if(LS.center==="○"&&!lsAnyFilled())return box("<div>"+esc("Круг в центре: так гравирует HOYA. Впишите код под кругом со стороны носа, чтобы определить линзу")+"</div>");
+    const prefix = lsCodePrefix();
+    const brands = lsCenterBrands();
+    if (prefix && idx.some(x => codeContinues(x, prefix, brands))) return box('<div><b>Возможные варианты по началу кода</b></div><div>Продолжите ввод, чтобы уточнить линзу.</div>');
     if(lsAnyFilled()&&idx.some(x=>textEligible(x,lsTextToks(),lsCenterBrands())))return box('<div><b>Найдено по тексту каталога</b></div><div>Подробная расшифровка этого кода пока не поддерживается. Сверьте найденную карточку и страницу каталога.</div>');
     if(lsAnyFilled())return box('<div class="ls-warn">Не распознано ни по одному из разобранных каталогов. Проверьте окна: код линзы обычно стоит под знаком со стороны носа, аддидация под знаком со стороны виска</div>');
     el.innerHTML="";}
@@ -1882,6 +1885,24 @@ function lookup(codes){const seen=new Set(),res=[];
     if (c === '○') { b.add('HOYA'); b.add('Essilor'); b.add('Nikon'); }
     return b.size ? b : null;
   }
+  function lsCodePrefix() {
+    const values = ['lsL1','lsL2','lsD1','lsD2'].map(id => norm($(id).value).trim()).filter(Boolean);
+    return values.length === 1 && !LS.xm && !LS.logo ? values[0].replace(/\s+/g, ' ') : '';
+  }
+  function codeContinues(x, prefix, brands) {
+    if (!prefix || (brands && !brands.has(x.r.brand))) return false;
+    const code = x.code.replace(/\s+/g, ' ').trim();
+    const longer = value => value.length > prefix.length && value.startsWith(prefix);
+    if (!/^\(.*\)$/.test(code) && longer(code)) return true;
+    if (x.r.brand === 'Rodenstock White Label') {
+      const family = egFamB(x.r);
+      if (!family) return false;
+      const top = $('lsL1').value.trim() || $('lsL2').value.trim();
+      return (top ? ['nT','tT'] : ['nB','tB']).some(k =>
+        (family.f.f[k] || []).some(rule => Object.keys(rule.e || {}).some(key => longer(norm(key)))));
+    }
+    return false;
+  }
   function textScore(x, toks) {
     let s = 0;
     const ct = x.code.split(/[\s\/+]+/).filter(Boolean);
@@ -1898,6 +1919,7 @@ function lookup(codes){const seen=new Set(),res=[];
   }
   function run() {
     const toks = lsTextToks(), cb = lsCenterBrands(), nq = egNameToks(), win = toks.length || lsActive();
+    const prefix = lsCodePrefix();
     const structured=!!(LS.xm||LS.hoya||LS.hy||LS.sk||LS.gen||LS.logo);
     const res = idx.filter(x => !brand || x.r.brand === brand).map(x => {
       /* строка названия: сужает найденное по окнам, а без окон ищет сама */
@@ -1906,7 +1928,9 @@ function lookup(codes){const seen=new Set(),res=[];
       const e = lsExtra(x);
       if (lsBF && LS.gen && x.r.brand !== lsBF) return null;
       /* Текст не должен возвращать карточку, отвергнутую разбором окон. */
-      if(structured){if(e===null)return null;return {x,s:e};}
+      if (structured && e !== null) return {x,s:e};
+      if (codeContinues(x, prefix, cb)) return {x,s:0,partial:true};
+      if (structured) return null;
       if(!textEligible(x,toks,cb))return null;
       return {x,s:textScore(x,toks)*2};
     }).filter(Boolean).sort((a, b) => b.s - a.s);
@@ -1914,11 +1938,11 @@ function lookup(codes){const seen=new Set(),res=[];
     $('egCount').textContent = (win || nq.length) ? 'Найдено: ' + res.length : 'Записей в базе: ' + DATA.length + '. Заполните окна на схеме или впишите название.';
     if (!win && !nq.length) { out.innerHTML = ''; return; }
     if (!res.length) { out.innerHTML = '<div class="eg-empty">Не найдено в каталогах. Проверьте написание кода или опишите знак другими словами.</div>'; return; }
-    out.innerHTML = res.slice(0, 60).map(({ x }) => { const r = x.r; return `
+    out.innerHTML = res.slice(0, 60).map(({ x, partial }) => { const r = x.r; return `
       <div class="card eg-card"><div class="eg-row"><div class="eg-main">
         <div class="eg-top"><span class="eg-model">${esc(r.brand)} · ${esc(egModel(r))}${egType(r)}</span>${r.old ? '<span class="eg-code" title="Вариант из прежнего каталога. В проверенных каталогах 2022–2026 годов не найден в ассортименте.">old</span>' : ''}${r.mark_code && r.mark_code.length <= 14 && !/^\(.*\)$/.test(r.mark_code) ? `<span class="eg-code">${esc(r.mark_code)}</span>` : ''}</div>
         ${r.crop || r.brand === 'Essilor' ? '' : egMeta(r)}
-        ${egRules(r)}
+        ${partial ? '<div class="eg-meta">Совпадает начало кода</div>' : egRules(r)}
         ${egPlace(r) ? `<button type="button" class="eg-sch-btn" data-i="${DATA.indexOf(r)}" aria-expanded="false">схема на линзе</button><div class="eg-sch-box" hidden></div>` : ''}
         ${egSourceDetail(r)}
         <div class="eg-src">${egLinks(r)}</div>
