@@ -677,6 +677,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     document.getElementById(tab.dataset.target).classList.add('active');
     const slug = TAB_SLUG[tab.dataset.target];
     if (slug && location.hash !== '#' + slug) history.replaceState(null, '', '#' + slug);
+    gcTab(tab.dataset.target);
     if (tab.parentElement.scrollWidth > tab.parentElement.clientWidth) tab.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   });
 });
@@ -690,7 +691,25 @@ function openTabFromHash() {
   else if (btn && target === 'panel-engr') btn.click();
 }
 window.addEventListener('hashchange', openTabFromHash);
-document.addEventListener('DOMContentLoaded', openTabFromHash);
+document.addEventListener('DOMContentLoaded', () => {
+  openTabFromHash();
+  const act = document.querySelector('.tab.active');
+  if (act) gcTab(act.dataset.target);
+});
+
+/* статистика вкладок в GoatCounter: событие tab-<slug>, каждая вкладка не больше раза за визит */
+const gcSeen = {}, gcQueue = [];
+function gcTab(target) {
+  const slug = TAB_SLUG[target];
+  if (!slug || gcSeen[slug]) return;
+  gcSeen[slug] = true;
+  const btn = document.querySelector('.tab[data-target="' + target + '"]');
+  const send = () => window.goatcounter.count({ path: 'tab-' + slug, title: 'Вкладка: ' + (btn ? btn.textContent.trim() : slug), event: true });
+  if (window.goatcounter && window.goatcounter.count) send(); else gcQueue.push(send);
+}
+window.addEventListener('load', () => {
+  if (window.goatcounter && window.goatcounter.count) gcQueue.splice(0).forEach(f => f());
+});
 
 /* ---------- Призма ---------- */
 function roundHalf(val, original) {
