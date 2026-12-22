@@ -697,16 +697,29 @@ document.addEventListener('DOMContentLoaded', () => {
   if (act) gcTab(act.dataset.target);
 });
 
-/* статистика вкладок в GoatCounter: событие tab-<slug>, каждая вкладка не больше раза за визит */
+/* статистика в GoatCounter: tab-<slug> открыли вкладку, use-<slug> начали вводить данные.
+   Каждое событие не больше раза за визит, сами введённые значения не отправляются. */
 const gcSeen = {}, gcQueue = [];
-function gcTab(target) {
-  const slug = TAB_SLUG[target];
-  if (!slug || gcSeen[slug]) return;
-  gcSeen[slug] = true;
-  const btn = document.querySelector('.tab[data-target="' + target + '"]');
-  const send = () => window.goatcounter.count({ path: 'tab-' + slug, title: 'Вкладка: ' + (btn ? btn.textContent.trim() : slug), event: true });
+function gcSend(path, title) {
+  if (gcSeen[path]) return;
+  gcSeen[path] = true;
+  const send = () => window.goatcounter.count({ path, title, event: true });
   if (window.goatcounter && window.goatcounter.count) send(); else gcQueue.push(send);
 }
+const gcName = target => { const b = document.querySelector('.tab[data-target="' + target + '"]'); return b ? b.textContent.trim() : target; };
+function gcTab(target) {
+  const slug = TAB_SLUG[target];
+  if (slug) gcSend('tab-' + slug, 'Вкладка: ' + gcName(target));
+}
+Object.keys(TAB_SLUG).forEach(target => {
+  const panel = document.getElementById(target);
+  if (!panel) return;
+  const used = () => gcSend('use-' + TAB_SLUG[target], 'Ввод: ' + gcName(target));
+  panel.addEventListener('input', used);
+  panel.addEventListener('change', used);
+  /* в гравировках знак выбирают кнопкой, а не полем */
+  panel.addEventListener('click', e => { const b = e.target.closest('button'); if (b && panel.contains(b) && !b.matches('#egClose, #lsClear')) used(); });
+});
 window.addEventListener('load', () => {
   if (window.goatcounter && window.goatcounter.count) gcQueue.splice(0).forEach(f => f());
 });
