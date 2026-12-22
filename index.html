@@ -365,6 +365,16 @@
     #lsD1, #lsD2 { top: 65.2% !important; }
   }
 </style>
+<script>
+/* тестовый режим: #test-on выключает статистику в этом браузере, #test-off включает обратно.
+   count.js сам не считает, если localStorage.skipgc = 't' (и визиты, и события). */
+(function () {
+  var h = location.hash;
+  if (h !== '#test-on' && h !== '#test-off') return;
+  try { if (h === '#test-on') localStorage.setItem('skipgc', 't'); else localStorage.removeItem('skipgc'); } catch (e) {}
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+</script>
 <script data-goatcounter="https://kolyazotovpye.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261105">
@@ -719,6 +729,22 @@ Object.keys(TAB_SLUG).forEach(target => {
   panel.addEventListener('change', used);
   /* в гравировках знак выбирают кнопкой, а не полем */
   panel.addEventListener('click', e => { const b = e.target.closest('button'); if (b && panel.contains(b) && !b.matches('#egClose, #lsClear')) used(); });
+});
+/* плашка тестового режима */
+document.addEventListener('DOMContentLoaded', () => {
+  let on = false;
+  try { on = localStorage.getItem('skipgc') === 't'; } catch (e) {}
+  if (!on) return;
+  const d = document.createElement('div');
+  d.id = 'testMode';
+  d.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:50;background:#1a1a1a;color:#fff;font-size:13px;padding:7px 14px;border-radius:16px;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;text-align:center;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2)';
+  d.innerHTML = 'Тестовый режим: этот браузер не считается в статистике · <a href="#" style="color:#fff">выключить</a>';
+  d.querySelector('a').addEventListener('click', e => {
+    e.preventDefault();
+    try { localStorage.removeItem('skipgc'); } catch (err) {}
+    d.remove();
+  });
+  document.body.appendChild(d);
 });
 window.addEventListener('load', () => {
   if (window.goatcounter && window.goatcounter.count) gcQueue.splice(0).forEach(f => f());
